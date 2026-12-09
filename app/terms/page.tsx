@@ -142,7 +142,7 @@ export default function TermsPage() {
                 de NASA para fines educativos y científicos no comerciales.
               </p>
               <p>
-                <strong className="text-white">Marca HELIOX:</strong> El nombre "HELIOX Solar Observatory",
+                <strong className="text-white">Marca HELIOX:</strong> El nombre &ldquo;HELIOX Solar Observatory&rdquo;,
                 el logotipo y la identidad visual son marca registrada de JESÚS BARRIOS.
               </p>
             </div>

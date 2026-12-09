@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
 import { I18nProvider } from '../lib/i18n'
+import OrbitalHeliostatBackdrop from '../components/OrbitalHeliostatBackdrop'
 import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 
@@ -249,10 +250,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
 
       </head>
-      <body className="bg-[#07091a] text-white font-space antialiased selection:bg-orange-500/30 selection:text-white relative" suppressHydrationWarning>
-        <I18nProvider>
-          {children}
-        </I18nProvider>
+      <body className="bg-[#03050e] text-white font-space antialiased selection:bg-orange-500/30 selection:text-white relative" suppressHydrationWarning>
+        <OrbitalHeliostatBackdrop />
+        <div className="relative z-10">
+          <I18nProvider>
+            {children}
+          </I18nProvider>
+        </div>
         <Analytics />
         <SpeedInsights />
       </body>

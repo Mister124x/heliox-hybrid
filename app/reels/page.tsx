@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import Navbar from '../../components/Navbar'
 import { Spatial3DCard } from '../../components/ui/Spatial3DCard'
-import { useI18n } from '../../lib/i18n'
+import { useI18n, useUiText } from '../../lib/i18n'
 import {
   SpeakerIcon,
   VolumeMuteIcon,
@@ -65,6 +65,8 @@ export interface NewsItem {
   nanoBenchmark: string
   initialEndorsements: number
   scientificNotes: ScientificNote[]
+  externalUrl?: string
+  isLive?: boolean
 }
 
 const INITIAL_INTEL_FEED: NewsItem[] = [
@@ -277,6 +279,7 @@ const ANCHOR_PERSONAS: AnchorPersona[] = [
 
 export default function AINewsIntelligencePage() {
   const { lang } = useI18n()
+  const ui = useUiText()
   const [mounted, setMounted] = useState(false)
   const isEn = mounted ? lang === 'en' : false
 
@@ -470,7 +473,7 @@ export default function AINewsIntelligencePage() {
   }
 
   const handleCopyBulletin = (item: NewsItem) => {
-    const text = `[HELIOX SCIENTIFIC DISPATCH · NASA/NOAA TELEMETRY]
+    const text = `HELIOX SCIENTIFIC DISPATCH · NASA/NOAA TELEMETRY
 Titular: ${isEn ? item.titleEn : item.titleEs}
 Fuente: ${item.source} (${item.instrument})
 Coordenadas Solares: ${item.coordinates} · Longitud de Onda: ${item.wavelength}
@@ -485,61 +488,45 @@ Verificación Oficial: Observatorio Solar HELIOX (https://heliox-observatory.ver
     }
   }
 
-  // INGESTA EN VIVO CON IA DESDE LA WEB SATELITAL
-  const handleLiveWebSync = async () => {
+  // Real live ingest from /api/news (NOAA GOES flares + NASA DONKI CMEs + Spaceflight News API)
+  const handleLiveWebSync = useCallback(async () => {
     setIsSearchingWeb(true)
-    setSearchStatus('Consultando satélites NASA SDO, NOAA SWPC y telescopios espaciales...')
-
-    setTimeout(() => {
-      setSearchStatus('Normalizando matrices espectrales y aplicando inferencia híbrida...')
-    }, 1100)
-
-    setTimeout(() => {
-      const now = new Date()
-      const newItem: NewsItem = {
-        id: `news-live-${Date.now()}`,
-        titleEs: `Alerta Satelital SDO: Emergencia de flujo magnético dipolar inverso en AR3698`,
-        titleEn: `Live SDO Telemetry Alert: Reversed Polarity Dipolar Flux Emergence in AR3698`,
-        category: 'flares',
-        spectralBand: '131',
-        source: 'NASA SDO AIA & GOES Primary',
-        handle: '@NASA_SDO_LiveFeed',
-        instrument: 'AIA 131Å / 171Å & HMI Magnetogram',
-        timestampUTC: now.toISOString(),
-        severity: 'ALERTA',
-        severityColor: 'text-cyan-400 border-cyan-500/40 bg-cyan-500/10',
-        severityBadgeBg: 'bg-cyan-500',
-        metrics: `Flujo Magnético: +1,840 Gauss · Rayos X: C8.4 en ascenso · Tránsito L1: 420 km/s`,
-        sparklineData: [15, 25, 38, 55, 78, 88, 82, 79, 74],
-        summaryEs:
-          'Ingesta satelital en tiempo real verificada por HELIOX. El sensor magnetográfico HMI registró emergencia de flujo dipolar invertido, elevando la probabilidad de eventos M en las próximas 12 horas.',
-        summaryEn:
-          'Real-time satellite ingestion verified by HELIOX. The HMI magnetograph registered reversed polarity dipole emergence, elevating class M flare probability for the next 12 hours.',
-        speechScriptEs:
-          'Boletín satelital en directo obtenido de la red espacial. La región activa 3698 ha mostrado una reorganización abrupta en sus campos magnéticos coronales según telemetría del satélite SDO. El flujo de rayos X se encuentra en ascenso continuo. El motor híbrido de HELIOX continuará monitoreando el disco solar para anticipar cualquier pulso que impacte las redes de telecomunicaciones.',
-        speechScriptEn:
-          'Direct space web satellite bulletin. Active region 3698 is displaying abrupt magnetic restructuring as tracked by SDO sensors. X-ray flux is rising toward M-class thresholds. The HELIOX hybrid predictive engine will continue tracking to safeguard orbital assets.',
-        imageUrl: 'https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_0131.jpg',
-        coordinates: 'N14E42',
-        wavelength: '131Å (Fe XXI)',
-        latencyMode: 'NANO_ON_DEVICE',
-        nanoBenchmark: '62ms On-Device (Gemini Nano)',
-        initialEndorsements: 94,
-        scientificNotes: [
-          {
-            author: 'HELIOX AI Ingest Engine',
-            org: 'Automated Satellite Feed',
-            note: 'Noticia generada y validada en vivo contra endpoints gubernamentales de NASA y NOAA.',
-          },
-        ],
+    setSearchStatus(ui.feed_syncing)
+    try {
+      const res = await fetch('/api/news', { cache: 'no-store' })
+      if (res.ok) {
+        const data = await res.json()
+        const liveItems: NewsItem[] = Array.isArray(data?.items) ? data.items : []
+        if (liveItems.length > 0) {
+          setFeedItems(() => {
+            const seen = new Set(liveItems.map((i) => i.id))
+            const historical = INITIAL_INTEL_FEED.filter((h) => !seen.has(h.id))
+            return [...liveItems, ...historical]
+          })
+          setSelectedNews(liveItems[0])
+          setEndorsements((prev) => {
+            const next = { ...prev }
+            liveItems.forEach((item) => {
+              if (next[item.id] === undefined) next[item.id] = item.initialEndorsements
+            })
+            return next
+          })
+        }
       }
-
-      setFeedItems((prev) => [newItem, ...prev])
-      setSelectedNews(newItem)
+    } catch (err) {
+      console.error('Live web ingest failed:', err)
+    } finally {
       setIsSearchingWeb(false)
       setSearchStatus(null)
-    }, 2200)
-  }
+    }
+  }, [ui.feed_syncing])
+
+  useEffect(() => {
+    handleLiveWebSync()
+    const onRefresh = () => handleLiveWebSync()
+    window.addEventListener('heliox-refresh', onRefresh)
+    return () => window.removeEventListener('heliox-refresh', onRefresh)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     return () => {
@@ -551,66 +538,60 @@ Verificación Oficial: Observatorio Solar HELIOX (https://heliox-observatory.ver
   }, [stopQuantumWave])
 
   return (
-    <div className="min-h-screen bg-[#010309] text-slate-100 selection:bg-cyan-500 selection:text-black">
+    <div className="min-h-screen bg-transparent text-slate-100 selection:bg-cyan-500 selection:text-black">
       <Navbar />
 
-      {/* ─── LIVE TICKER TAPE / MARQUEE DE TELEMETRÍA ESPACIAL ─────────────── */}
-      <div className="fixed top-16 left-0 right-0 z-40 h-7 bg-[#030614]/95 backdrop-blur-md border-b border-cyan-500/20 overflow-hidden flex items-center text-[11px] font-mono">
-        <div className="shrink-0 px-3 py-0.5 bg-cyan-500/20 border-r border-cyan-500/30 text-cyan-300 font-bold flex items-center gap-1.5 uppercase">
-          <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping" />
-          <span>SATELLITE INTEL WIRE</span>
-        </div>
-        <div className="flex-1 overflow-hidden whitespace-nowrap">
-          <div className="inline-flex gap-8 animate-ticker text-slate-300">
-            <span>[NOAA GOES-18] AR3664 PEAK X8.7 DETONATION</span>
-            <span>•••</span>
-            <span>[SOHO LASCO] FULL HALO CME VELOCITY 1,420 KM/S DIRECT IMPACT VECTOR</span>
-            <span>•••</span>
-            <span>[DSCOVR L1] IMF BZ DIPS TO -28.4 nT (G5 EXTREME STORM PROTOCOL)</span>
-            <span>•••</span>
-            <span>[PARKER SOLAR PROBE] RECORD CLOSEST PERIHELION AT 1,370°C SHIELD TEMP</span>
-            <span>•••</span>
-            <span>[D-RAP IONOSPHERE] R3 STRONG HF RADIO ABSORPTION ACTIVE ACROSS TRANSATLANTIC ROUTES</span>
+      {/* Live non-overlapping Space Wire ticker directly below fixed Navbar */}
+      <div className="pt-20">
+        <div className="h-8 bg-[#030614]/95 backdrop-blur-md border-b border-cyan-500/20 overflow-hidden flex items-center text-[11px] font-mono">
+          <div className="shrink-0 h-full px-3 bg-cyan-500/20 border-r border-cyan-500/30 text-cyan-300 font-bold flex items-center gap-1.5 uppercase">
+            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping" />
+            <span>SATELLITE WIRE</span>
+          </div>
+          <div className="flex-1 overflow-hidden whitespace-nowrap">
+            <div className="inline-flex gap-10 animate-ticker text-slate-300">
+              <span>NOAA GOES-18 X-Ray Monitor · SOHO LASCO C2/C3 · DSCOVR L1 Solar Wind · NASA DONKI CME Stream · Spaceflight News Live</span>
+              <span aria-hidden="true">NOAA GOES-18 X-Ray Monitor · SOHO LASCO C2/C3 · DSCOVR L1 Solar Wind · NASA DONKI CME Stream · Spaceflight News Live</span>
+            </div>
           </div>
         </div>
       </div>
 
-      <main className="relative pt-28 pb-24 px-4 sm:px-6 max-w-7xl mx-auto space-y-8">
-        {/* ─── COMMAND BAR: BUSCADOR & FILTROS ESPECTRALES INTERACTIVOS ────── */}
+      <main className="relative pt-6 pb-24 px-4 sm:px-6 max-w-7xl mx-auto space-y-8">
+        {/* Command Bar */}
         <section className="space-y-4">
-          <div className="p-4 sm:p-5 rounded-3xl bg-[#040817] border border-cyan-500/30 backdrop-blur-xl shadow-[0_0_40px_rgba(6,182,212,0.1)] flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+          <div className="hud-chamfer holo-grid-bg p-4 sm:p-5 bg-[#040817]/95 border border-cyan-500/30 backdrop-blur-xl shadow-[0_0_40px_rgba(6,182,212,0.1)] flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 shrink-0">
+              <div className="p-2.5 hud-chamfer-sm bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 shrink-0">
                 <BroadcastIcon size={18} />
               </div>
               <div>
-                <h1 className="text-lg sm:text-xl font-black text-white flex items-center gap-2">
-                  <span>HELIOX Scientific Intelligence Feed</span>
+                <h1 className="text-lg sm:text-xl font-black text-white flex flex-wrap items-center gap-2" suppressHydrationWarning>
+                  <span>{ui.feed_title}</span>
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
-                    NASA & NOAA LIVE
+                    NASA &amp; NOAA LIVE
                   </span>
                 </h1>
-                <p className="text-xs text-slate-400">
-                  Despachos heliofísicos verificados y articulación vocal con Quantum Core HUD
+                <p className="text-xs text-slate-400" suppressHydrationWarning>
+                  {ui.feed_sub}
                 </p>
               </div>
             </div>
 
-            {/* Ingesta Web + Buscador */}
             <div className="flex items-center gap-2">
               <button
                 onClick={handleLiveWebSync}
                 disabled={isSearchingWeb}
-                className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-500 hover:from-cyan-400 hover:to-sky-400 text-black font-mono font-bold text-xs flex items-center gap-2 transition-all cursor-pointer shadow-lg shadow-cyan-500/20 disabled:opacity-60 shrink-0"
+                className="px-4 py-2.5 hud-chamfer-sm bg-gradient-to-r from-cyan-500 to-sky-500 hover:from-cyan-400 hover:to-sky-400 text-black font-mono font-bold text-xs flex items-center gap-2 transition-all cursor-pointer shadow-lg shadow-cyan-500/20 disabled:opacity-60 shrink-0"
               >
                 <RefreshCwIcon size={14} className={isSearchingWeb ? 'animate-spin' : ''} />
-                <span>{isSearchingWeb ? 'INGESTANDO...' : 'ACTUALIZAR CON IA & WEB'}</span>
+                <span suppressHydrationWarning>{isSearchingWeb ? ui.feed_syncing : ui.feed_sync_btn}</span>
               </button>
 
               <div className="relative w-full sm:w-60">
                 <input
                   type="text"
-                  placeholder={isEn ? 'Search active region or band...' : 'Filtrar por región o banda...'}
+                  placeholder={ui.feed_search}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="w-full pl-8 pr-3 py-2 rounded-xl bg-white/[0.04] border border-white/10 hover:border-white/20 focus:border-cyan-400 text-xs font-mono text-white placeholder-slate-500 outline-none transition-all"
@@ -671,11 +652,11 @@ Verificación Oficial: Observatorio Solar HELIOX (https://heliox-observatory.ver
               ════════════════════════════════════════════════════════════════════ */}
           <div className="lg:col-span-7 space-y-6">
             <div className="flex items-center justify-between pb-2 border-b border-white/[0.08] text-xs font-mono text-slate-400">
-              <span className="flex items-center gap-1.5 text-cyan-300 font-bold">
+              <span className="flex items-center gap-1.5 text-cyan-300 font-bold" suppressHydrationWarning>
                 <NewspaperIcon size={14} />
-                <span>DESPACHOS CIENTÍFICOS VERIFICADOS</span>
+                <span>{ui.feed_dispatches}</span>
               </span>
-              <span>{filteredNews.length} despachos activos</span>
+              <span suppressHydrationWarning>{filteredNews.length} {ui.feed_active}</span>
             </div>
 
             <div className="space-y-6">
@@ -853,7 +834,7 @@ Verificación Oficial: Observatorio Solar HELIOX (https://heliox-observatory.ver
                           }`}
                         >
                           <SpeakerIcon size={13} />
-                          <span>{isSelected && isSpeaking ? 'VOCALIZANDO...' : 'ARTICULAR CON IA'}</span>
+                          <span suppressHydrationWarning>{isSelected && isSpeaking ? ui.hud_vocalizing : ui.hud_articulate}</span>
                         </button>
 
                         <button
@@ -914,9 +895,9 @@ Verificación Oficial: Observatorio Solar HELIOX (https://heliox-observatory.ver
               {/* Selector de Persona */}
               <div className="space-y-2 relative z-10">
                 <div className="flex items-center justify-between text-xs font-mono text-slate-400 pb-2 border-b border-white/10">
-                  <span className="flex items-center gap-1.5 text-cyan-300 font-bold">
+                  <span className="flex items-center gap-1.5 text-cyan-300 font-bold" suppressHydrationWarning>
                     <BrainChipIcon size={14} />
-                    <span>QUANTUM SYNTHESIZER 2.0</span>
+                    <span>{ui.hud_title}</span>
                   </span>
                   <span className="text-emerald-400 font-bold flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
@@ -1033,12 +1014,12 @@ Verificación Oficial: Observatorio Solar HELIOX (https://heliox-observatory.ver
                     {isSpeaking && !isPaused ? (
                       <>
                         <PauseIcon size={14} />
-                        <span>PAUSAR EMISIÓN</span>
+                        <span suppressHydrationWarning>{ui.hud_pause}</span>
                       </>
                     ) : (
                       <>
                         <SpeakerIcon size={14} />
-                        <span>{isPaused ? 'REANUDAR ARTICULACIÓN' : 'TRANSMITIR ESTE BOLETÍN'}</span>
+                        <span suppressHydrationWarning>{isPaused ? ui.hud_resume : ui.hud_transmit}</span>
                       </>
                     )}
                   </button>
@@ -1055,7 +1036,7 @@ Verificación Oficial: Observatorio Solar HELIOX (https://heliox-observatory.ver
 
                 {/* Selector de Cadencia */}
                 <div className="flex items-center justify-between text-xs font-mono text-slate-400 px-1">
-                  <span>Cadencia de Vocalización:</span>
+                  <span className="text-xs font-mono text-slate-400" suppressHydrationWarning>{ui.hud_cadence}</span>
                   <div className="flex items-center gap-1">
                     {[0.9, 1.0, 1.2].map((rate) => (
                       <button
@@ -1077,7 +1058,7 @@ Verificación Oficial: Observatorio Solar HELIOX (https://heliox-observatory.ver
               {/* TELEPROMPTER EN VIVO CON SEGUIMIENTO DE LECTURA */}
               <div className="p-4 rounded-2xl bg-black/70 border border-white/10 space-y-2">
                 <div className="flex items-center justify-between text-[11px] font-mono text-slate-400 pb-1 border-b border-white/5">
-                  <span className="text-cyan-300 font-bold">TELEPROMPTER CUÁNTICO</span>
+                  <span className="text-cyan-300 font-bold" suppressHydrationWarning>{ui.hud_teleprompter}</span>
                   <span>{speechProgress}% TRANSMITIDO</span>
                 </div>
 

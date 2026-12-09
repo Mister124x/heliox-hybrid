@@ -1,22 +1,22 @@
 import { NextResponse } from 'next/server'
+import { fetchDonkiCmesServer } from '@/lib/noaaClient'
 
 export const dynamic = 'force-dynamic'
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const res = await fetch('https://services.swpc.noaa.gov/products/summary/solar-wind-speed.json', { cache: 'no-store' })
-    const data = await res.json()
-    const speed = Array.isArray(data) && data[0]?.proton_speed ? data[0].proton_speed : 350
+    const { searchParams } = new URL(request.url)
+    const rawDays = Number(searchParams.get('days') || '14')
+    const days = Number.isFinite(rawDays) ? Math.min(30, Math.max(1, Math.round(rawDays))) : 14
+    const cmes = await fetchDonkiCmesServer(days)
     return NextResponse.json({
-      cmes: [
-        {
-          id: 'CME_NOAA_LIVE',
-          startTime: data[0]?.time_tag || new Date().toISOString(),
-          speed: speed > 400 ? `${speed}` : '540',
-        },
-      ],
+      cmes,
+      count: cmes.length,
+      days,
+      source: 'NASA DONKI Coronal Mass Ejection Catalog',
     })
-  } catch {
-    return NextResponse.json({ cmes: [] })
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'CME fetch error'
+    return NextResponse.json({ cmes: [], error: message }, { status: 500 })
   }
 }

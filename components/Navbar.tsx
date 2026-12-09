@@ -1,15 +1,14 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { AnimatePresence, motion } from 'framer-motion'
-import { useI18n, LanguageSelector } from '../lib/i18n'
+import { useI18n, useUiText, LanguageSelector } from '../lib/i18n'
 import {
   OrbitIcon,
   SatelliteIcon,
   FlareIcon,
-  MediaIcon,
   BrainChipIcon,
   SunIcon,
   SparklesIcon,
@@ -30,11 +29,11 @@ interface NavbarProps {
 }
 
 const NAV_ITEMS = [
-  { href: '/',          labelEs: 'Inicio',      labelEn: 'Home',        icon: OrbitIcon,      color: 'text-cyan-400' },
-  { href: '/dashboard', labelEs: 'Dashboard',   labelEn: 'Dashboard',   icon: SatelliteIcon,  color: 'text-blue-400' },
-  { href: '/storms',    labelEs: 'Tormentas',   labelEn: 'Storms',      icon: FlareIcon,      color: 'text-amber-400' },
-  { href: '/reels',     labelEs: 'Noticias IA', labelEn: 'AI News Feed',icon: NewspaperIcon,  color: 'text-purple-400' },
-  { href: '/analysis',  labelEs: 'Análisis IA', labelEn: 'AI Analysis', icon: BrainChipIcon,  color: 'text-emerald-400' },
+  { href: '/',          key: 'nav_home' as const,      icon: OrbitIcon,      color: 'text-cyan-400' },
+  { href: '/dashboard', key: 'nav_dashboard' as const, icon: SatelliteIcon,  color: 'text-blue-400' },
+  { href: '/storms',    key: 'nav_storms' as const,    icon: FlareIcon,      color: 'text-amber-400' },
+  { href: '/reels',     key: 'nav_reels' as const,     icon: NewspaperIcon,  color: 'text-purple-400' },
+  { href: '/analysis',  key: 'nav_analysis' as const,  icon: BrainChipIcon,  color: 'text-emerald-400' },
 ]
 
 /* ─── Google 3x3 Apps Grid (Waffle Icon) ────────────────────────── */
@@ -68,16 +67,27 @@ export default function Navbar({
   onRefresh,
   isStormy = false,
 }: NavbarProps) {
-  const { lang } = useI18n()
+  const ui = useUiText()
   const pathname = usePathname()
   const router = useRouter()
-  const isEn = lang === 'en'
 
   const [mounted, setMounted] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [waffleOpen, setWaffleOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const [spinning, setSpinning] = useState(false)
+  const waffleRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!waffleOpen) return
+    const handleOutside = (e: MouseEvent) => {
+      if (waffleRef.current && !waffleRef.current.contains(e.target as Node)) {
+        setWaffleOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleOutside)
+    return () => document.removeEventListener('mousedown', handleOutside)
+  }, [waffleOpen])
 
   // Hydration safety: ensure client-side mounts cleanly
   useEffect(() => {
@@ -114,14 +124,16 @@ export default function Navbar({
     <header className="fixed top-3 left-0 right-0 z-50 flex flex-col items-center px-3 sm:px-6 pointer-events-none transition-all duration-300">
       {/* ── FLOATING SPATIAL DYNAMIC ISLAND (ACETERNITY / GITHUB 50K+ STARS) ── */}
       <div
-        className={`pointer-events-auto max-w-6xl w-full rounded-full transition-all duration-300 flex items-center justify-between gap-2 sm:gap-4 px-3 sm:px-5 py-2 relative overflow-hidden ${
+        className={`pointer-events-auto max-w-6xl w-full rounded-full transition-all duration-300 flex items-center justify-between gap-2 sm:gap-4 px-3 sm:px-5 py-2 relative ${
           scrolled
             ? 'bg-[#04081c]/95 border border-cyan-400/50 shadow-[0_12px_40px_rgba(0,0,0,0.85),0_0_30px_rgba(6,182,212,0.25)] backdrop-blur-2xl'
             : 'bg-[#060b24]/85 border border-cyan-500/30 shadow-[0_8px_30px_rgba(0,0,0,0.7),0_0_20px_rgba(6,182,212,0.15)] backdrop-blur-xl'
         }`}
       >
         {/* Haz de luz superior estilo border-beam */}
-        <div className="absolute top-0 left-1/4 right-1/4 h-[1px] bg-gradient-to-r from-transparent via-cyan-400 to-transparent pointer-events-none" />
+        <div className="absolute inset-0 rounded-full overflow-hidden pointer-events-none">
+          <div className="absolute top-0 left-1/4 right-1/4 h-[1px] bg-gradient-to-r from-transparent via-cyan-400 to-transparent" />
+        </div>
 
         {/* ── LOGO GOOGLE + HELIOX A LA IZQUIERDA ─────────────────────── */}
         <Link href="/" prefetch={true} className="flex items-center gap-2 group select-none shrink-0 cursor-pointer">
@@ -143,14 +155,14 @@ export default function Navbar({
           </div>
         </Link>
 
-        {/* ── NAVEGACIÓN CENTRAL ESCRITORIO (OCULTA EN MÓVIL PARA EVITAR DESBORDAMIENTOS) ─── */}
+        {/* ── NAVEGACIÓN CENTRAL ESCRITORIO ─── */}
         <nav
           aria-label="Main Navigation"
           className="hidden lg:flex items-center gap-1 bg-white/[0.04] border border-white/10 p-1 rounded-full backdrop-blur-md shrink"
         >
           {NAV_ITEMS.map((item) => {
             const isActive = pathname === item.href || (item.href !== '/' && pathname?.startsWith(item.href))
-            const label = mounted ? (isEn ? item.labelEn : item.labelEs) : item.labelEs
+            const label = mounted ? ui[item.key] : ui[item.key]
             const Icon = item.icon
 
             return (
@@ -177,15 +189,13 @@ export default function Navbar({
 
         {/* ── ACCIONES DERECHA ESCRITORIO (>= lg) ───────────── */}
         <div className="hidden lg:flex items-center gap-2 shrink-0">
-          {/* Selector de idioma estilizado */}
           <div className="text-white">
             <LanguageSelector />
           </div>
 
-          {/* Botón de Telemetría EN VIVO con estética orbital */}
           <button
             onClick={handleRefresh}
-            title={mounted && isEn ? 'Refresh satellite telemetry' : 'Actualizar telemetría satelital'}
+            title={ui.dash_refresh}
             className={`flex items-center gap-1.5 h-8 px-3 rounded-full text-[11px] font-mono font-bold transition-all duration-200 cursor-pointer ${
               isStormy
                 ? 'bg-[#EA4335] hover:bg-[#D33828] text-white shadow-lg shadow-red-600/30 border border-red-400/40'
@@ -198,9 +208,7 @@ export default function Navbar({
               }`}
             />
             <span suppressHydrationWarning>
-              {isStormy
-                ? (mounted && isEn ? 'ALERT' : 'ALERTA')
-                : (mounted && isEn ? 'LIVE' : 'EN VIVO')}
+              {isStormy ? ui.nav_alert : ui.nav_live}
             </span>
             {typeof countdown === 'number' && (
               <span
@@ -215,11 +223,12 @@ export default function Navbar({
           </button>
 
           {/* Google Apps 3x3 Waffle Grid ───────────────────────────────── */}
-          <div className="relative">
+          <div ref={waffleRef} className="relative">
             <button
+              type="button"
               onClick={() => setWaffleOpen(!waffleOpen)}
               className="w-9 h-9 rounded-full flex items-center justify-center text-white/70 hover:text-white hover:bg-white/[0.10] border border-transparent hover:border-white/10 transition-all cursor-pointer group"
-              aria-label="Google Apps & Observatorios"
+              aria-label="HELIOX Ecosystem"
             >
               <WaffleIcon />
             </button>
@@ -227,41 +236,53 @@ export default function Navbar({
             <AnimatePresence>
               {waffleOpen && (
                 <>
-                  <div
-                    className="fixed inset-0 z-40"
-                    onClick={() => setWaffleOpen(false)}
-                  />
                   <motion.div
                     initial={{ opacity: 0, scale: 0.95, y: -6 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.95, y: -6 }}
                     transition={{ duration: 0.15, ease: 'easeOut' }}
-                    className="absolute right-0 top-full mt-2 w-[290px] bg-[#0c0c16]/95 backdrop-blur-2xl border border-white/[0.15] rounded-2xl shadow-2xl shadow-black/80 z-50 p-3.5 overflow-hidden"
+                    className="absolute right-0 top-full mt-2 w-[290px] bg-[#040818] border border-cyan-400/40 rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.98)] z-[200] p-3.5 overflow-hidden"
+                    style={{ backgroundColor: '#040818' }}
                   >
                     <div className="px-2 pb-2 mb-1.5 border-b border-white/[0.10] flex items-center justify-between">
-                      <span className="text-[11px] font-mono text-white/50 uppercase tracking-wider">Ecosistema HELIOX</span>
+                      <span className="text-[11px] font-mono text-white/60 uppercase tracking-wider">{ui.nav_ecosystem}</span>
                       <span className="text-[10px] font-mono text-blue-400 bg-blue-500/10 px-1.5 py-0.5 rounded border border-blue-500/20">Google Cloud</span>
                     </div>
 
                     <div className="grid grid-cols-3 gap-1.5">
                       {GOOGLE_APPS.map((app) => {
                         const AppIcon = app.icon
-                        return (
-                          <a
-                            key={app.label}
-                            href={app.href}
-                            target={app.href.startsWith('http') ? '_blank' : undefined}
-                            rel="noopener noreferrer"
-                            onClick={() => setWaffleOpen(false)}
-                            className="flex flex-col items-center gap-1.5 p-2.5 rounded-xl hover:bg-white/[0.10] border border-transparent hover:border-white/10 transition-all group"
-                          >
+                        const isExternal = app.href.startsWith('http')
+                        const inner = (
+                          <>
                             <div className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center group-hover:scale-110 group-hover:border-white/20 transition-all">
                               <AppIcon size={18} className={app.color} />
                             </div>
                             <span className="text-[11px] text-white/70 group-hover:text-white font-medium text-center leading-tight">
                               {app.label}
                             </span>
+                          </>
+                        )
+                        return isExternal ? (
+                          <a
+                            key={app.label}
+                            href={app.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => setWaffleOpen(false)}
+                            className="flex flex-col items-center gap-1.5 p-2.5 rounded-xl hover:bg-white/[0.10] border border-transparent hover:border-white/10 transition-all group"
+                          >
+                            {inner}
                           </a>
+                        ) : (
+                          <Link
+                            key={app.label}
+                            href={app.href}
+                            onClick={() => setWaffleOpen(false)}
+                            className="flex flex-col items-center gap-1.5 p-2.5 rounded-xl hover:bg-white/[0.10] border border-transparent hover:border-white/10 transition-all group"
+                          >
+                            {inner}
+                          </Link>
                         )
                       })}
                     </div>
@@ -274,10 +295,9 @@ export default function Navbar({
 
         {/* ── CONTROLES MÓVIL Y TABLET (< lg) ────────────────────────── */}
         <div className="flex lg:hidden items-center gap-1.5 ml-auto">
-          {/* Badge EN VIVO compacto en móvil */}
           <button
             onClick={handleRefresh}
-            title={mounted && isEn ? 'Refresh' : 'Actualizar'}
+            title={ui.dash_refresh}
             className={`flex items-center gap-1 h-7 px-2.5 rounded-full text-[10px] font-mono font-bold transition-all cursor-pointer ${
               isStormy
                 ? 'bg-[#EA4335] text-white shadow-md'
@@ -285,7 +305,7 @@ export default function Navbar({
             }`}
           >
             <span className={`w-1.5 h-1.5 rounded-full ${isStormy ? 'bg-white animate-ping' : 'bg-emerald-400 animate-pulse'}`} />
-            <span>{isStormy ? 'ALERTA' : 'VIVO'}</span>
+            <span suppressHydrationWarning>{isStormy ? ui.nav_alert : ui.nav_live}</span>
             {typeof countdown === 'number' && (
               <span className={`text-[9px] text-cyan-200 ${isSpinning ? 'animate-spin' : ''}`}>
                 {countdown}s
@@ -295,11 +315,10 @@ export default function Navbar({
 
           <LanguageSelector />
 
-          {/* Botón Hamburger / Toggle de 3 líneas */}
           <button
             onClick={() => setMobileOpen(!mobileOpen)}
             className="w-8 h-8 flex items-center justify-center rounded-full text-white/80 hover:text-white bg-white/[0.08] hover:bg-white/[0.15] border border-white/10 active:scale-95 transition-all cursor-pointer"
-            aria-label={mobileOpen ? 'Cerrar Menú' : 'Abrir Menú'}
+            aria-label={mobileOpen ? 'Close Menu' : 'Open Menu'}
           >
             {mobileOpen ? (
               <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M1 1L15 15M15 1L1 15" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>
@@ -318,17 +337,17 @@ export default function Navbar({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.98 }}
             transition={{ duration: 0.2, ease: 'easeOut' }}
-            className="pointer-events-auto lg:hidden w-full max-w-md overflow-hidden bg-[#04081c]/98 border border-cyan-400/50 rounded-3xl mt-2 p-3 backdrop-blur-2xl shadow-[0_16px_40px_rgba(0,0,0,0.95),0_0_30px_rgba(6,182,212,0.3)]"
+            className="pointer-events-auto lg:hidden w-full max-w-md overflow-hidden bg-[#040818] border border-cyan-400/50 rounded-3xl mt-2 p-3 shadow-[0_20px_50px_rgba(0,0,0,0.98),0_0_30px_rgba(6,182,212,0.3)]"
           >
             <div className="px-2 py-1 mb-2 border-b border-white/10 flex items-center justify-between text-xs font-mono text-cyan-300">
-              <span className="font-bold tracking-wider uppercase">Navegación Espacial</span>
+              <span className="font-bold tracking-wider uppercase" suppressHydrationWarning>{ui.nav_space_nav}</span>
               <span className="text-[10px] text-slate-400">HELIOX v2.0</span>
             </div>
 
             <div className="space-y-1.5">
               {NAV_ITEMS.map((item) => {
                 const isActive = pathname === item.href || (item.href !== '/' && pathname?.startsWith(item.href))
-                const label = mounted ? (isEn ? item.labelEn : item.labelEs) : item.labelEs
+                const label = ui[item.key]
                 const DrawerIcon = item.icon
 
                 return (

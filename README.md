@@ -12,6 +12,16 @@
 
 ---
 
+## 🎬 Official Demo Video (1080p Full HD — For #BuildHybridAI 2026 Judges)
+
+> **Direct Video (1080p HD, English Voiceover):**
+> - **Stream / Download from Live App:** [https://heliox-hybrid.vercel.app/HELIOX_Demo_Final_HD.mp4](https://heliox-hybrid.vercel.app/HELIOX_Demo_Final_HD.mp4)
+> - **Direct File in Repository:** [`public/HELIOX_Demo_Final_HD.mp4`](./public/HELIOX_Demo_Final_HD.mp4) ([Raw Download](https://github.com/Mister124x/heliox-hybrid/raw/main/public/HELIOX_Demo_Final_HD.mp4))
+> - **Live Production App:** [https://heliox-hybrid.vercel.app/](https://heliox-hybrid.vercel.app/)
+> - **Devpost Submission:** [HELIOX — Hybrid AI Space Weather Observatory](https://devpost.com/software/heliox-hybrid-ai-space-weather-observatory)
+
+---
+
 ## 🛰️ Executive Summary & Value Proposition
 
 During Solar Cycle 25 maximum, intense solar flares and Coronal Mass Ejections (CMEs) pose severe threats to low-Earth orbit satellites, high-frequency aviation radio communications, GPS precision, and terrestrial electrical transmission grids. 
@@ -104,6 +114,6 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to experie
 
 ## 📽️ Demo Video & Verification
 
-* **Demonstration Video (YouTube):** *[Link to be added during final submission]*
-* **Live Deployment:** *[Vercel URL]*
-* **Devpost Project Page:** *[#BuildHybridAI 2026 Submission Entry]*
+* **Official 1080p Demo Video:** [`public/HELIOX_Demo_Final_HD.mp4`](./public/HELIOX_Demo_Final_HD.mp4) · [Watch on Vercel](https://heliox-hybrid.vercel.app/HELIOX_Demo_Final_HD.mp4)
+* **Live Deployment:** [https://heliox-hybrid.vercel.app/](https://heliox-hybrid.vercel.app/)
+* **Devpost Project Page:** [HELIOX — Hybrid AI Space Weather Observatory (#BuildHybridAI 2026)](https://devpost.com/software/heliox-hybrid-ai-space-weather-observatory)

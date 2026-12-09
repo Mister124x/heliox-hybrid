@@ -53,7 +53,7 @@ export default function HackerPolymathMatrix({
   const dRapFrequency_MHz = (Math.max(1.5, Math.abs(telemetry.bz_nT) * 2.1)).toFixed(1)
 
   return (
-    <div className="rounded-3xl p-6 sm:p-8 bg-black/90 border border-white/10 space-y-6 shadow-2xl relative overflow-hidden">
+    <div className="hud-chamfer holo-grid-bg p-6 sm:p-8 bg-black/90 border border-cyan-500/25 space-y-6 shadow-2xl relative overflow-hidden">
       {/* Fondo Hacker Terminal */}
       <div className="absolute top-0 right-0 w-96 h-96 rounded-full blur-3xl opacity-10 bg-emerald-500 pointer-events-none" />
 

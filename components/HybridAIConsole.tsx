@@ -7,7 +7,8 @@ import {
   HybridAnalysisResult,
 } from "@/lib/firebase-ai";
 import { Cpu, Cloud, Zap, RefreshCw, Wifi, WifiOff, Info } from "lucide-react";
-import { SunIcon, FlameIcon, FlareIcon, BrainChipIcon, SatelliteIcon } from "./ui/Icons";
+import { SunIcon, FlameIcon } from "./ui/Icons";
+import { useUiText } from "../lib/i18n";
 
 interface HybridAIConsoleProps {
   currentStormData?: any;
@@ -113,9 +114,9 @@ function Tooltip({ children, tip }: { children: React.ReactNode; tip: string }) 
     >
       {children}
       {show && (
-        <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-50 w-52 px-3 py-2 rounded-lg bg-slate-800 border border-slate-600 text-slate-200 text-xs shadow-xl pointer-events-none whitespace-normal leading-snug">
+        <span className="absolute top-full left-0 mt-2 z-50 w-56 px-3 py-2 rounded-lg bg-[#0d1326] border border-slate-600 text-slate-200 text-xs shadow-2xl pointer-events-none whitespace-normal leading-snug">
           {tip}
-          <span className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-slate-800" />
+          <span className="absolute bottom-full left-4 border-4 border-transparent border-b-slate-600" />
         </span>
       )}
     </span>
@@ -206,6 +207,7 @@ function ProgressBar({ active }: { active: boolean }) {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 export default function HybridAIConsole({ currentStormData }: HybridAIConsoleProps) {
+  const ui = useUiText();
   const [modePreference, setModePreference] = useState<"auto" | "prefer-device" | "prefer-cloud">("auto");
   const [onDeviceSupported, setOnDeviceSupported] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(false);
@@ -257,10 +259,12 @@ export default function HybridAIConsole({ currentStormData }: HybridAIConsolePro
   }, [currentStormData, modePreference]);
 
   const isOnDevice = result?.mode === "ON-DEVICE (Gemini Nano)";
+  const isOfflineHeuristic = result?.mode?.includes("OFFLINE") || result?.mode?.includes("Heuristic");
+  const isCloud = !isOnDevice && !isOfflineHeuristic;
 
   return (
     <div
-      className="relative w-full rounded-2xl overflow-hidden shadow-2xl"
+      className="relative w-full rounded-2xl overflow-visible shadow-2xl"
       style={{
         background: "linear-gradient(135deg, #0a0a1e 0%, #0d0a1e 40%, #120818 70%, #0a0f1e 100%)",
         border: borderPulse
@@ -272,11 +276,11 @@ export default function HybridAIConsole({ currentStormData }: HybridAIConsolePro
         transition: "border 0.4s ease, box-shadow 0.4s ease",
       }}
     >
-      {/* Scan-lines overlay */}
+      {/* Scan-lines & chamfered holo backdrop */}
       <div
-        className="absolute inset-0 pointer-events-none z-0"
+        className="absolute inset-0 hud-chamfer holo-grid-bg overflow-hidden pointer-events-none z-0"
         style={{
-          background:
+          backgroundImage:
             "repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.04) 2px, rgba(0,0,0,0.04) 4px)",
         }}
       />
@@ -299,7 +303,7 @@ export default function HybridAIConsole({ currentStormData }: HybridAIConsolePro
               <span>Powered by Firebase AI Logic</span>
             </div>
 
-            <h2 className="text-xl font-extrabold tracking-tight text-white leading-tight">
+            <h2 className="text-xl font-extrabold tracking-tight text-white leading-tight" suppressHydrationWarning>
               HELIOX{" "}
               <span
                 style={{
@@ -309,12 +313,12 @@ export default function HybridAIConsole({ currentStormData }: HybridAIConsolePro
                   backgroundClip: "text",
                 }}
               >
-                Hybrid Inference Engine
+                {ui.ai_title}
               </span>
             </h2>
 
-            <p className="text-xs text-slate-400 max-w-sm">
-              Real-time space weather reasoning — Local Gemini Nano with seamless Cloud fallback.
+            <p className="text-xs text-slate-400 max-w-sm" suppressHydrationWarning>
+              {ui.ai_sub}
             </p>
           </div>
 
@@ -338,7 +342,7 @@ export default function HybridAIConsole({ currentStormData }: HybridAIConsolePro
                   transition: "background 0.3s, box-shadow 0.3s",
                 }}
               />
-              LIVE
+              <span suppressHydrationWarning>{ui.nav_live}</span>
             </div>
 
             {/* Hardware status */}
@@ -355,8 +359,8 @@ export default function HybridAIConsole({ currentStormData }: HybridAIConsolePro
                     {onDeviceSupported === null
                       ? "Detecting…"
                       : onDeviceSupported
-                      ? "Gemini Nano [ON-DEVICE]"
-                      : "Simulated"}
+                      ? "Gemini Nano (On-Device)"
+                      : "Cloud Gateway Ready"}
                   </span>
                   <Info className="w-3 h-3 text-slate-500 ml-0.5" />
                 </span>
@@ -379,27 +383,27 @@ export default function HybridAIConsole({ currentStormData }: HybridAIConsolePro
           {/* Mode selector */}
           <div className="flex items-center gap-2 text-xs">
             <Tooltip tip="Controls the inference strategy. Auto routes on-device first (Gemini Nano) and falls back to Cloud. Prefer Device forces on-device. Prefer Cloud always uses Firebase AI Logic.">
-              <span className="flex items-center gap-1 text-slate-400 font-medium cursor-help">
-                Strategy <Info className="w-3 h-3 text-slate-500" />
+              <span className="flex items-center gap-1 text-slate-400 font-medium cursor-help" suppressHydrationWarning>
+                {ui.ai_strategy} <Info className="w-3 h-3 text-slate-500" />
               </span>
             </Tooltip>
             <div className="inline-flex rounded-lg bg-slate-900/80 p-0.5 border border-slate-700/60">
               {(
                 [
-                  { val: "auto", label: "Auto", icon: Zap, activeClass: "bg-amber-500 text-slate-950" },
-                  { val: "prefer-device", label: "On-Device", icon: Cpu, activeClass: "bg-emerald-500 text-slate-950" },
-                  { val: "prefer-cloud", label: "Cloud", icon: Cloud, activeClass: "bg-cyan-500 text-slate-950" },
+                  { val: "auto", label: ui.ai_auto, icon: Zap, activeClass: "bg-amber-500 text-slate-950" },
+                  { val: "prefer-device", label: ui.ai_ondevice, icon: Cpu, activeClass: "bg-emerald-500 text-slate-950" },
+                  { val: "prefer-cloud", label: ui.ai_cloud, icon: Cloud, activeClass: "bg-cyan-500 text-slate-950" },
                 ] as const
               ).map(({ val, label, icon: BtnIcon, activeClass }) => (
                 <button
                   key={val}
                   onClick={() => setModePreference(val)}
-                  className={`px-3 py-1 rounded-md transition-all font-semibold flex items-center gap-1 ${
+                  className={`px-3 py-1 rounded-md transition-all font-semibold flex items-center gap-1 cursor-pointer ${
                     modePreference === val ? activeClass : "text-slate-400 hover:text-white"
                   }`}
                 >
                   <BtnIcon className="w-3 h-3" />
-                  <span>{label}</span>
+                  <span suppressHydrationWarning>{label}</span>
                 </button>
               ))}
             </div>
@@ -410,7 +414,7 @@ export default function HybridAIConsole({ currentStormData }: HybridAIConsolePro
             <button
               onClick={handleRunAnalysis}
               disabled={loading}
-              className="relative flex items-center gap-2 px-5 py-2.5 font-bold rounded-xl text-xs sm:text-[13px] tracking-wide shadow-lg shadow-orange-500/20 hover:shadow-orange-500/40 hover:scale-[1.02] transition-all active:scale-95 disabled:opacity-70 overflow-hidden cursor-pointer"
+              className="relative flex items-center gap-2 px-5 py-2.5 font-bold hud-chamfer-sm text-xs sm:text-[13px] tracking-wide shadow-lg shadow-orange-500/20 hover:shadow-orange-500/40 hover:scale-[1.02] transition-all active:scale-95 disabled:opacity-70 overflow-hidden cursor-pointer"
               style={{
                 background: loading
                   ? "linear-gradient(90deg, #d97706, #ea580c)"
@@ -421,12 +425,12 @@ export default function HybridAIConsole({ currentStormData }: HybridAIConsolePro
               {loading ? (
                 <>
                   <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                  Reasoning in Progress…
+                  <span suppressHydrationWarning>{ui.ai_running}</span>
                 </>
               ) : (
                 <>
                   <Zap className="w-3.5 h-3.5" />
-                  Run Hybrid Solar Assessment
+                  <span suppressHydrationWarning>{ui.ai_run}</span>
                 </>
               )}
             </button>
@@ -437,38 +441,60 @@ export default function HybridAIConsole({ currentStormData }: HybridAIConsolePro
         {/* ── RESULT AREA ── */}
         {result ? (
           <div
-            className="rounded-xl border overflow-hidden"
+            className="rounded-xl border overflow-visible"
             style={{
               borderColor: isOnDevice
                 ? "rgba(52,211,153,0.3)"
+                : isOfflineHeuristic
+                ? "rgba(245,158,11,0.3)"
                 : "rgba(34,211,238,0.3)",
               background: isOnDevice
                 ? "rgba(6,78,59,0.08)"
+                : isOfflineHeuristic
+                ? "rgba(120,53,15,0.08)"
                 : "rgba(8,51,68,0.10)",
             }}
           >
             {/* Result header */}
             <div
-              className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b text-xs"
+              className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b text-xs rounded-t-xl"
               style={{
                 borderColor: isOnDevice
                   ? "rgba(52,211,153,0.2)"
+                  : isOfflineHeuristic
+                  ? "rgba(245,158,11,0.2)"
                   : "rgba(34,211,238,0.2)",
                 background: isOnDevice
                   ? "rgba(6,78,59,0.15)"
+                  : isOfflineHeuristic
+                  ? "rgba(120,53,15,0.15)"
                   : "rgba(8,51,68,0.18)",
               }}
             >
               <div className="flex items-center gap-2">
-                <Tooltip tip={isOnDevice ? "Analysis ran fully on-device using Chrome's Prompt API and Gemini Nano. No data was sent to any server." : "Analysis ran on Google Cloud via Firebase AI Logic SDK, using Gemini 2.0 Flash."}>
+                <Tooltip tip={
+                  isOnDevice
+                    ? "Analysis ran fully on-device using Chrome's Prompt API and Gemini Nano. No data was sent to any server."
+                    : isOfflineHeuristic
+                    ? "No network or AI model available. Assessment generated by on-device rule-based heuristic engine."
+                    : "Analysis ran on Google Cloud via Firebase AI Logic SDK, using Gemini 2.0 Flash."
+                }>
                   <span className="flex items-center gap-1.5 cursor-help">
-                    <span className="text-slate-300 font-semibold">Engine:</span>
+                    <span className="text-slate-300 font-semibold" suppressHydrationWarning>{ui.ai_engine}:</span>
                     <span
                       className="px-2 py-0.5 rounded font-mono font-bold border text-[11px]"
                       style={{
-                        background: isOnDevice ? "rgba(6,78,59,0.4)" : "rgba(8,51,68,0.4)",
-                        borderColor: isOnDevice ? "rgba(52,211,153,0.4)" : "rgba(34,211,238,0.4)",
-                        color: isOnDevice ? "#6ee7b7" : "#67e8f9",
+                        background: isOnDevice
+                          ? "rgba(6,78,59,0.4)"
+                          : isOfflineHeuristic
+                          ? "rgba(120,53,15,0.4)"
+                          : "rgba(8,51,68,0.4)",
+                        borderColor: isOnDevice
+                          ? "rgba(52,211,153,0.4)"
+                          : isOfflineHeuristic
+                          ? "rgba(245,158,11,0.4)"
+                          : "rgba(34,211,238,0.4)",
+                        color: isOnDevice ? "#6ee7b7" : isOfflineHeuristic ? "#fbbf24" : "#67e8f9",
                       }}
                     >
                       {result.mode}
@@ -481,9 +507,9 @@ export default function HybridAIConsole({ currentStormData }: HybridAIConsolePro
               <div className="flex items-center gap-4 font-mono text-slate-400">
                 <Tooltip tip="Time from button click to full analysis response — includes model inference time.">
                   <span className="flex items-center gap-1 cursor-help">
-                    Latency:{" "}
+                    <span suppressHydrationWarning>{ui.ai_latency}:</span>{" "}
                     <strong
-                      className={isOnDevice ? "text-emerald-400" : "text-cyan-400"}
+                      className={isOnDevice ? "text-emerald-400" : isOfflineHeuristic ? "text-amber-400" : "text-cyan-400"}
                     >
                       {result.latencyMs} ms
                     </strong>
@@ -493,7 +519,7 @@ export default function HybridAIConsole({ currentStormData }: HybridAIConsolePro
 
                 <Tooltip tip={isOnDevice ? "Chrome Prompt API running Gemini Nano on your local NPU. Fully private." : "Firebase AI Logic SDK routing to Google Cloud Gemini 2.0 Flash endpoint."}>
                   <span className="flex items-center gap-1 cursor-help">
-                    Source:{" "}
+                    <span suppressHydrationWarning>{ui.ai_source}:</span>{" "}
                     <strong className="text-slate-200">{result.source}</strong>
                     <Info className="w-3 h-3 text-slate-500 ml-0.5" />
                   </span>
@@ -502,6 +528,10 @@ export default function HybridAIConsole({ currentStormData }: HybridAIConsolePro
                 {isOnDevice ? (
                   <span className="flex items-center gap-1 text-emerald-400">
                     <WifiOff className="w-3 h-3" /> Offline-capable
+                  </span>
+                ) : isOfflineHeuristic ? (
+                  <span className="flex items-center gap-1 text-amber-400">
+                    <WifiOff className="w-3 h-3" /> Local Heuristic
                   </span>
                 ) : (
                   <span className="flex items-center gap-1 text-cyan-400">
@@ -561,11 +591,9 @@ export default function HybridAIConsole({ currentStormData }: HybridAIConsolePro
               />
             </div>
             <div>
-              <p className="text-slate-300 text-sm font-semibold">Esperando datos solares…</p>
-              <p className="text-slate-500 text-xs mt-1">
-                Press{" "}
-                <span className="text-amber-400 font-mono">Run Hybrid Solar Assessment</span> to
-                evaluate live NASA/NOAA telemetry with Firebase AI Logic.
+              <p className="text-slate-200 text-sm font-semibold" suppressHydrationWarning>{ui.ai_waiting}</p>
+              <p className="text-slate-400 text-xs mt-1" suppressHydrationWarning>
+                {ui.ai_waiting_sub}
               </p>
             </div>
           </div>

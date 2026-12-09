@@ -4,14 +4,9 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
 import Navbar from '../../components/Navbar'
-import SolarPeakAlert from '../../components/SolarPeakAlert'
-import SolarGlobe3D from '../../components/SolarGlobe3D'
-import HackerPolymathMatrix from '../../components/HackerPolymathMatrix'
 import DeclassifiedDossier from '../../components/DeclassifiedDossier'
-import HybridAIConsole from '../../components/HybridAIConsole'
 import { Spatial3DCard, Spatial3DLayer } from '../../components/ui/Spatial3DCard'
 import { useI18n } from '../../lib/i18n'
-import { fetchLiveSolarData, SolarSummary } from '../../lib/solarClient'
 import {
   BrainChipIcon,
   AtomIcon,
@@ -88,20 +83,6 @@ function useGovData() {
   return { data, loading }
 }
 
-/* ─── Hook para datos solares en vivo ────────────────────────────── */
-function useLiveSolarData() {
-  const [data, setData] = useState<SolarSummary | null>(null)
-  const [loading, setLoading] = useState(true)
-  useEffect(() => {
-    fetchLiveSolarData()
-      .then((d) => {
-        setData(d)
-        setLoading(false)
-      })
-      .catch(() => setLoading(false))
-  }, [])
-  return { data, loading }
-}
 
 export default function AnalysisPage() {
   const { lang } = useI18n()
@@ -118,7 +99,6 @@ export default function AnalysisPage() {
   >('noaa_solar_cycle')
   const [latencyMetrics, setLatencyMetrics] = useState({ onDevice: 68, cloud: 342, hybrid: 94 })
   const { data: govApiData, loading: loadingApi } = useGovData()
-  const { data: solarData } = useLiveSolarData()
 
   // Simulación dinámica de métricas de latencia de inferencia
   useEffect(() => {
@@ -730,14 +710,14 @@ export default function AnalysisPage() {
 
                       <div className="grid sm:grid-cols-2 gap-4">
                         {[
-                          { flag: '[CO]', country: 'Colombia', relevance: 'Monitoreo de perturbaciones ionosféricas sobre la cuenca ecuatorial y enlaces de navegación aérea.' },
-                          { flag: '[BR]', country: 'Brasil', relevance: 'Vigilancia de la Anomalía Magnética del Atlántico Sur (AMAS) y protección de radares de monitoreo amazónico.' },
-                          { flag: '[MX]', country: 'México', relevance: 'Red de observatorios heliofísicos de la UNAM y análisis de corrientes telúricas en la red eléctrica nacional.' },
-                          { flag: '[UN]', country: 'UNOOSA / OMM', relevance: 'Marco de tratados de clima espacial y mitigación de desastres naturales de las Naciones Unidas.' },
+                          { code: 'CO', country: 'Colombia', relevance: 'Monitoreo de perturbaciones ionosféricas sobre la cuenca ecuatorial y enlaces de navegación aérea.' },
+                          { code: 'BR', country: 'Brasil', relevance: 'Vigilancia de la Anomalía Magnética del Atlántico Sur (AMAS) y protección de radares de monitoreo amazónico.' },
+                          { code: 'MX', country: 'México', relevance: 'Red de observatorios heliofísicos de la UNAM y análisis de corrientes telúricas en la red eléctrica nacional.' },
+                          { code: 'UN', country: 'UNOOSA / OMM', relevance: 'Marco de tratados de clima espacial y mitigación de desastres naturales de las Naciones Unidas.' },
                         ].map((c) => (
-                          <div key={c.country} className="p-4 rounded-2xl bg-white/[0.02] border border-white/10 space-y-1">
+                          <div key={c.country} className="p-4 hud-chamfer-sm bg-white/[0.02] border border-cyan-500/20 space-y-1">
                             <div className="font-bold text-white text-xs flex items-center gap-2">
-                              <span className="font-mono text-cyan-400">{c.flag}</span>
+                              <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-400/30 text-cyan-300">{c.code}</span>
                               <span>{c.country}</span>
                             </div>
                             <p className="text-xs text-slate-400 leading-relaxed">{c.relevance}</p>
@@ -791,22 +771,7 @@ export default function AnalysisPage() {
             </p>
           </div>
 
-          <div className="max-w-4xl mx-auto">
-            <HybridAIConsole
-              currentStormData={
-                solarData
-                  ? {
-                      kpIndex: solarData.kp_index.kp,
-                      solarWindSpeedKmS: solarData.solar_wind.speed_km_s,
-                      cmeSpeedKmS: solarData.cme_recientes[0]?.speed_km_s ?? 540,
-                      xRayClass: solarData.xray_flux.class,
-                      bzNT: solarData.solar_wind.bz_nT,
-                      timestamp: new Date().toISOString(),
-                    }
-                  : undefined
-              }
-            />
-          </div>
+
 
           {/* Comparación Técnica de Inferencia */}
           <div className="max-w-4xl mx-auto rounded-2xl border border-white/10 bg-white/[0.02] overflow-hidden">
@@ -844,12 +809,9 @@ export default function AnalysisPage() {
           </div>
         </section>
 
-        {/* ─── MATRIZ Y COMPONENTES VISUALES AVANZADOS ─────────────────────── */}
+        {/* ─── DOSSIER DESCLASIFICADO (EXCLUSIVO DE ANÁLISIS) ─────────────────────── */}
         <section className="space-y-12">
-          <SolarGlobe3D />
-          <HackerPolymathMatrix />
           <DeclassifiedDossier />
-          <SolarPeakAlert />
         </section>
       </main>
 

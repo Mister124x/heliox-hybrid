@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { useI18n } from '../lib/i18n'
+import { useI18n, useUiText } from '../lib/i18n'
 import { FlareIcon, SatelliteIcon, SparklesIcon, WaveIcon, CrosshairIcon, CheckCircleIcon } from './ui/Icons'
 
 interface Region {
@@ -25,7 +25,9 @@ const REGIONS: Region[] = [
 
 export default function SolarStormSimulator() {
   const { lang } = useI18n()
+  const ui = useUiText()
   const isEn = lang === 'en'
+  const isEs = lang === 'es'
 
   const [selectedRegion, setSelectedRegion] = useState<Region>(REGIONS[0])
   const [testKp, setTestKp] = useState<number>(6)
@@ -48,14 +50,14 @@ export default function SolarStormSimulator() {
   const gicColor = testKp < 5 ? 'text-emerald-400' : testKp < 7 ? 'text-yellow-400' : 'text-red-400'
 
   // Texto del reporte para copiar y compartir
-  const reportText = `[REPORTE DE IMPACTO SOLAR — HELIOX]
-[UBICACION]: ${selectedRegion.name}
-[LAT-GEOMAG]: ${selectedRegion.geomagLat}°
-[TORMENTA]: Kp ${testKp} (Escala NOAA G${testKp >= 5 ? testKp - 4 : 0})
-[AURORAS]: ${auroraProbability}%
-[GPS-DRIFT]: ±${gpsDriftMeters}m
-[RED-ELECTRICA]: ${gicRisk}
-[TELEMETRIA-OFICIAL]: https://heliox-observatory.vercel.app`
+  const reportText = `REPORTE DE IMPACTO SOLAR — HELIOX
+Ubicacion: ${selectedRegion.name}
+Latitud Geomagnetica: ${selectedRegion.geomagLat}\u00b0
+Tormenta: Kp ${testKp} (Escala NOAA G${testKp >= 5 ? testKp - 4 : 0})
+Auroras: ${auroraProbability}%
+Desviacion GPS: \u00b1${gpsDriftMeters}m
+Red Electrica: ${gicRisk}
+Telemetria Oficial: https://heliox-observatory.vercel.app`
 
   const handleCopyReport = () => {
     navigator.clipboard.writeText(reportText)
@@ -78,13 +80,11 @@ export default function SolarStormSimulator() {
             <FlareIcon size={13} className="text-orange-400 shrink-0" />
             <span>SIMULADOR INTERACTIVO DE IMPACTO GEOMAGNÉTICO</span>
           </div>
-          <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-            {isEn ? 'Calculate Solar Storm Impact on Your City & Region' : 'Calcula el Impacto de una Tormenta Solar en tu Ciudad'}
+          <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight" suppressHydrationWarning>
+            {ui.sim_title}
           </h3>
-          <p className="text-xs sm:text-sm text-white/60 mt-1 max-w-xl">
-            {isEn
-              ? 'Select your geographical region and test different Kp storm index levels to simulate GPS drift, power grid stress, and aurora visibility.'
-              : 'Selecciona tu región geográfica y elige el nivel de tormenta Kp (5 a 9) para simular la desviación del GPS, estrés en redes eléctricas y probabilidad de auroras.'}
+          <p className="text-xs sm:text-sm text-white/60 mt-1 max-w-xl" suppressHydrationWarning>
+            {ui.sim_desc}
           </p>
         </div>
       </div>
@@ -93,8 +93,8 @@ export default function SolarStormSimulator() {
       <div className="grid md:grid-cols-2 gap-6 relative z-10 mb-6">
         {/* Selector de Región (Bogotá, CDMX, Madrid, Buenos Aires, Santiago, Miami...) */}
         <div className="space-y-2">
-          <label className="text-xs font-mono text-white/70 uppercase block font-bold">
-            1. Selecciona tu Ciudad / Región:
+          <label className="text-xs font-mono text-white/70 uppercase block font-bold" suppressHydrationWarning>
+            {ui.sim_region_label}
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {REGIONS.map((region) => (
@@ -120,8 +120,8 @@ export default function SolarStormSimulator() {
         <div className="space-y-4 p-5 rounded-2xl bg-white/[0.03] border border-white/10 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="text-xs font-mono text-white/70 uppercase font-bold">
-                2. Nivel de Tormenta Kp simulado:
+              <label className="text-xs font-mono text-white/70 uppercase font-bold" suppressHydrationWarning>
+                {ui.sim_kp_label}
               </label>
               <span className="text-2xl font-black font-mono text-orange-400">
                 Kp {testKp} {testKp >= 5 ? `(G${testKp - 4})` : '(G0)'}
@@ -187,7 +187,7 @@ export default function SolarStormSimulator() {
         <div className="p-4 rounded-2xl bg-black/60 border border-white/10 space-y-2">
           <div className="text-[11px] font-mono text-purple-400 uppercase font-bold flex items-center gap-1.5">
             <SparklesIcon size={13} className="text-purple-400 shrink-0" />
-            <span>Visibilidad de Auroras</span>
+            <span suppressHydrationWarning>{ui.sim_aurora}</span>
           </div>
           <div className="text-3xl font-black font-mono text-white">
             {auroraProbability}%
@@ -205,7 +205,7 @@ export default function SolarStormSimulator() {
         <div className="p-4 rounded-2xl bg-black/60 border border-white/10 space-y-2">
           <div className="text-[11px] font-mono text-blue-400 uppercase font-bold flex items-center gap-1.5">
             <SatelliteIcon size={13} className="text-blue-400 shrink-0" />
-            <span>Desviación de Señal GPS</span>
+            <span suppressHydrationWarning>{ui.sim_gps}</span>
           </div>
           <div className="text-3xl font-black font-mono text-white">
             ±{gpsDriftMeters} <span className="text-sm text-white/40">metros</span>
@@ -221,7 +221,7 @@ export default function SolarStormSimulator() {
         <div className="p-4 rounded-2xl bg-black/60 border border-white/10 space-y-2">
           <div className="text-[11px] font-mono text-amber-400 uppercase font-bold flex items-center gap-1.5">
             <FlareIcon size={13} className="text-amber-400 shrink-0" />
-            <span>Riesgo en Redes y Transformadores</span>
+            <span suppressHydrationWarning>{ui.sim_grid}</span>
           </div>
           <div className={`text-2xl font-black font-mono ${gicColor}`}>
             {gicRisk}
@@ -236,8 +236,8 @@ export default function SolarStormSimulator() {
 
       {/* Botones de Compartir y Copiar Reporte */}
       <div className="mt-6 pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 relative z-10">
-        <span className="text-xs text-white/60 text-center sm:text-left">
-          ¿Quieres compartir este diagnóstico con tus amigos o guardar el reporte?
+        <span className="text-xs text-white/60 text-center sm:text-left" suppressHydrationWarning>
+          {ui.sim_share_prompt}
         </span>
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-center sm:justify-end">
           {/* Botón WhatsApp */}
@@ -272,7 +272,7 @@ export default function SolarStormSimulator() {
             title="Copiar reporte al portapapeles"
           >
             {copiedReport ? <CheckCircleIcon size={14} className="text-black shrink-0" /> : <CrosshairIcon size={14} className="text-black shrink-0" />}
-            <span>{copiedReport ? '¡Copiado al portapapeles!' : 'Copiar Reporte'}</span>
+            <span suppressHydrationWarning>{copiedReport ? ui.sim_copied : ui.sim_copy}</span>
           </button>
         </div>
       </div>

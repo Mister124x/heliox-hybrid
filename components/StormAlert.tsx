@@ -58,7 +58,7 @@ export default function StormAlert({ type, intensity, time, location }: StormAle
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
-      className={`solar-card border p-5 ${style.bg} ${isSevere ? 'alert-glow' : ''}`}
+      className={`hud-chamfer-sm border p-5 ${style.bg} ${isSevere ? 'alert-glow' : ''} transition-all hover:border-cyan-400/50`}
     >
       <div className="flex items-start gap-3">
         <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0" style={{ color: style.color }}>
@@ -82,7 +82,7 @@ export default function StormAlert({ type, intensity, time, location }: StormAle
 
           <div className="mt-2 space-y-1">
             <div className="text-xs text-white/60 font-mono" suppressHydrationWarning>
-              <span className="text-white/40 font-semibold">[UTC]</span> {formatTime(time, lang)}
+              {formatTime(time, lang)}
             </div>
             {location && (
               <div className="text-xs text-white/60 font-mono flex items-center gap-1">

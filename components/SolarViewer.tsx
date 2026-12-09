@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { useI18n } from '../lib/i18n'
+import { useI18n, useUiText } from '../lib/i18n'
 import { SunIcon, ResetIcon, ThermometerIcon, SatelliteIcon } from './ui/Icons'
 
 export interface WavelengthOption {
@@ -106,6 +106,7 @@ interface SolarViewerProps {
 export default function SolarViewer({ compact = false }: SolarViewerProps) {
   const [mounted, setMounted] = useState(false)
   const { t, lang } = useI18n()
+  const ui = useUiText()
   const isEn = mounted ? lang === 'en' : false
   const isPt = mounted ? lang === 'pt' : false
   const [selectedSource, setSelectedSource] = useState('aia_304')
@@ -157,7 +158,7 @@ export default function SolarViewer({ compact = false }: SolarViewerProps) {
   return (
     <div className={compact ? 'w-full' : 'w-full max-w-lg'}>
       {/* Contenedor del Disco Solar */}
-      <div className="relative rounded-3xl overflow-hidden bg-black solar-glow border border-solar-500/30">
+      <div className="relative hud-chamfer overflow-hidden bg-black solar-glow border border-solar-500/30">
         <AnimatePresence mode="wait">
           <motion.div
             key={`${selectedSource}-${mounted ? lastFetchTime.getTime() : 'init'}`}
@@ -170,8 +171,8 @@ export default function SolarViewer({ compact = false }: SolarViewerProps) {
             {loading && (
               <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/70 backdrop-blur-sm">
                 <div className="w-14 h-14 rounded-full border-4 border-solar-500 border-t-transparent animate-spin mb-3" />
-                <span className="text-xs font-mono text-solar-300">
-                  {isEn ? 'Downloading SDO telemetry...' : isPt ? 'Baixando telemetria SDO...' : 'Descargando telemetría SDO...'}
+                <span className="text-xs font-mono text-solar-300" suppressHydrationWarning>
+                  {ui.viewer_downloading}
                 </span>
               </div>
             )}
@@ -294,14 +295,14 @@ export default function SolarViewer({ compact = false }: SolarViewerProps) {
       <div className="flex flex-wrap items-center justify-between text-xs text-white/40 mt-3 px-1 gap-2">
         <span className="flex items-center gap-1.5">
           <SatelliteIcon size={13} className="text-cyan-400" />
-          <span>{isEn ? 'SDO & SOHO Satellites in Orbit' : isPt ? 'Satélites SDO e SOHO em Órbita' : 'Satélites SDO & SOHO en Órbita'}</span>
+          <span suppressHydrationWarning>{ui.viewer_orbit}</span>
         </span>
         <button
           onClick={() => updateImage(true)}
           className="text-solar-400/90 hover:text-solar-300 font-mono text-[11px] flex items-center gap-1 active:scale-95 transition-all cursor-pointer"
         >
           <ResetIcon size={12} className={isRefreshing ? 'animate-spin text-amber-400' : 'text-amber-400'} />
-          <span>{isRefreshing ? (isEn ? 'Reloading...' : 'Recargando...') : (isEn ? 'Reload SDO Live' : 'Recargar en Tiempo Real')}</span>
+          <span suppressHydrationWarning>{isRefreshing ? ui.viewer_syncing : ui.viewer_retry}</span>
         </button>
       </div>
     </div>
